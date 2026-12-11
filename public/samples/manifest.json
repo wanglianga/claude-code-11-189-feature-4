@@ -40,5 +40,70 @@
         520
       ]
     }
-  ]
+  ],
+  "comparison": {
+    "bitrateBytesPerSec": 500000,
+    "posts": [
+      {
+        "id": "A",
+        "label": "甲站",
+        "file": "platform-left.wav",
+        "durationSec": 6,
+        "markerHz": [
+          300,
+          400,
+          500
+        ]
+      },
+      {
+        "id": "B",
+        "label": "乙站",
+        "file": "platform-right.wav",
+        "durationSec": 4,
+        "markerHz": [
+          800,
+          1000,
+          1200
+        ]
+      },
+      {
+        "id": "C",
+        "label": "丙站",
+        "file": "platform-third.wav",
+        "durationSec": 5,
+        "markerHz": [
+          720
+        ]
+      }
+    ],
+    "alignments": [
+      {
+        "id": "P1",
+        "label": "开头",
+        "aSec": 0,
+        "bSec": 0,
+        "spanSec": 1.2,
+        "aHz": 300,
+        "bHz": 800
+      },
+      {
+        "id": "P2",
+        "label": "交叉声标",
+        "aSec": 2,
+        "bSec": 1.25,
+        "spanSec": 1.2,
+        "aHz": 400,
+        "bHz": 1000
+      },
+      {
+        "id": "P3",
+        "label": "仅甲站",
+        "aSec": 5,
+        "bSec": null,
+        "spanSec": 0.9,
+        "aHz": 500,
+        "bHz": null
+      }
+    ]
+  }
 }

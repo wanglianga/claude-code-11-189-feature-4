@@ -1,6 +1,13 @@
 import { useSyncExternalStore, useState } from 'react'
 import type { AuditionEngine } from './audio/engine'
-import type { EngineSnapshot, Manifest } from './audio/types'
+import type { ComparisonEngine } from './audio/compare'
+import type { CompareSnapshot, EngineSnapshot, Manifest } from './audio/types'
+
+export interface AppProps {
+  engine: AuditionEngine
+  compare: ComparisonEngine
+  manifest: Manifest
+}
 
 const STATE_TEXT: Record<EngineSnapshot['state'], string> = {
   idle: '待校听',
@@ -10,11 +17,20 @@ const STATE_TEXT: Record<EngineSnapshot['state'], string> = {
   finished: '两段已听完',
 }
 
+const COMPARE_STATE_TEXT: Record<CompareSnapshot['state'], string> = {
+  idle: '待选择两站',
+  preparing: '取对照片段中',
+  ready: '可校听',
+  playing: '对照试听中',
+  missing: '该位置无对照片段',
+  stopped: '已停止',
+}
+
 function formatClock(ms: number): string {
   return new Date(ms).toLocaleString('zh-CN', { hour12: false })
 }
 
-export function App({ engine, manifest }: { engine: AuditionEngine; manifest: Manifest }) {
+export function App({ engine, compare, manifest }: AppProps) {
   const snap = useSyncExternalStore(engine.subscribe, engine.getSnapshot)
   const signable = snap.signableVersion !== null && snap.state === 'finished'
   // 读稿门控：未勾选确认前，两个试听按钮一律禁用
@@ -135,7 +151,192 @@ export function App({ engine, manifest }: { engine: AuditionEngine; manifest: Ma
           ))}
         </ul>
       </section>
+
+      <StationCompare compare={compare} />
     </main>
+  )
+}
+
+// —— 站台对照试听 ——
+// 校听员先勾选两站（默认未选，两站未选齐前不取任何音频），再选一处报站位置，
+// 点听当前站台或换站；每次只输出当前选中的站台。
+function StationCompare({ compare }: { compare: ComparisonEngine }) {
+  const snap = useSyncExternalStore(compare.subscribe, compare.getSnapshot)
+  const positions = snap.positions
+  const current = positions.find((p) => p.id === snap.positionId)
+  const both = snap.selected.A && snap.selected.B
+  const aLabel = '甲站'
+  const bLabel = '乙站'
+
+  return (
+    <section className="card" aria-label="站台对照试听" data-testid="compare-card">
+      <h2>⑥ 站台对照试听（同一处报站点，甲乙两版对照）</h2>
+      <p className="marker-note">
+        两路录音时长不同，但同一报站位置的声标时点已给出：甲站在 2.00s 的报站点，乙站在 1.25s；
+        对照从“两路各自的同一报站位置”起播，不拿一处的开头比另一处的后半句。
+      </p>
+
+      <div className="compare-tools">
+        <span className="compare-label">选择站台：</span>
+        <label className="station-check">
+          <input
+            type="checkbox"
+            data-testid="select-A"
+            checked={snap.selected.A}
+            onChange={(e) => compare.setSelected('A', e.target.checked)}
+          />
+          甲站
+        </label>
+        <label className="station-check">
+          <input
+            type="checkbox"
+            data-testid="select-B"
+            checked={snap.selected.B}
+            onChange={(e) => compare.setSelected('B', e.target.checked)}
+          />
+          乙站
+        </label>
+        <span className="muted">丙站未提供选择，也不下载。</span>
+      </div>
+
+      <div className="compare-tools">
+        <span className="compare-label">对照位置：</span>
+        {positions.map((p) => (
+          <button
+            key={p.id}
+            className={p.id === snap.positionId ? 'pos active' : 'pos'}
+            data-testid={`position-${p.id}`}
+            disabled={!both}
+            onClick={() => void compare.selectPosition(p.id)}
+          >
+            {p.label}（甲 {p.aSec === null ? '无' : `${p.aSec.toFixed(2)}s`} / 乙 {p.bSec === null ? '无' : `${p.bSec.toFixed(2)}s`}）
+          </button>
+        ))}
+      </div>
+
+      <div className="compare-tools">
+        <button
+          className="prefix-A"
+          data-testid="listen-A"
+          disabled={!both || !snap.positionId}
+          onClick={() => void compare.listen(snap.positionId ?? undefined, 'A')}
+        >{`听${aLabel}`}</button>
+        <button
+          className="prefix-B"
+          data-testid="listen-B"
+          disabled={!both || !snap.positionId}
+          onClick={() => void compare.listen(snap.positionId ?? undefined, 'B')}
+        >{`听${bLabel}`}</button>
+        <button
+          className="switch"
+          data-testid="switch-post"
+          disabled={!both || !snap.positionId}
+          onClick={() => void compare.switchPost()}
+        >{`换站（当前输出：${snap.activePost === null ? '无' : snap.activePost === 'A' ? aLabel : bLabel}）`}</button>
+        <button className="stop" data-testid="compare-stop" disabled={snap.state === 'idle'} onClick={() => compare.leavePosition()}>
+          离开该位置
+        </button>
+      </div>
+
+      <div className="status-grid compare-status" data-testid="compare-status">
+        <div><span>状态</span><strong data-testid="compare-state">{COMPARE_STATE_TEXT[snap.state]}</strong></div>
+        <div>
+          <span>当前输出</span>
+          <strong data-testid="compare-active">{snap.activePost === null ? '—' : snap.activePost === 'A' ? aLabel : bLabel}</strong>
+        </div>
+        <div>
+          <span>画面所示对照时点（含续播偏移）</span>
+          <strong data-testid="compare-anchor">
+            {current
+              ? `甲 ${current.aSec === null ? '无' : `${(current.aSec + (snap.playbackOffsetSec ?? 0)).toFixed(2)}s`} / 乙 ${current.bSec === null ? '无' : `${(current.bSec + (snap.playbackOffsetSec ?? 0)).toFixed(2)}s`}`
+              : '—'}
+          </strong>
+        </div>
+        <div>
+          <span>可选两路长达</span>
+          <strong data-testid="compare-span">{snap.compareSpanSec === null ? '—' : `${snap.compareSpanSec.toFixed(2)} s`}</strong>
+        </div>
+        <div>
+          <span>首次两路可校听</span>
+          <strong data-testid="compare-readiness">{snap.readinessMs === null ? '—' : `${snap.readinessMs.toFixed(0)} ms`}</strong>
+        </div>
+        <div>
+          <span>点听→实际出声</span>
+          <strong data-testid="compare-first-onset">{snap.firstListenOnsetMs === null ? '—' : `${snap.firstListenOnsetMs.toFixed(0)} ms`}</strong>
+        </div>
+        <div>
+          <span>换站→实际出声</span>
+          <strong data-testid="compare-switch-onset">{snap.switchOnsetMs === null ? '—' : `${snap.switchOnsetMs.toFixed(0)} ms`}</strong>
+        </div>
+        <div>
+          <span>换站续播点位</span>
+          <strong data-testid="compare-switch-offset">{snap.switchOffsetSec === null ? '—' : `${snap.switchOffsetSec.toFixed(2)} s`}</strong>
+        </div>
+        <div>
+          <span>声标偏差（实际 vs 画面）</span>
+          <strong data-testid="compare-marker-offset">{snap.switchMarkerOffsetMs === null ? '—' : `${snap.switchMarkerOffsetMs.toFixed(0)} ms`}</strong>
+        </div>
+      </div>
+
+      {snap.counterpartMissing && (
+        <p className="missing" role="status" data-testid="compare-missing">
+          无对照片段：{snap.missingMessage}
+        </p>
+      )}
+
+      <div className="compare-stats" data-testid="compare-stats">
+        {(['A', 'B'] as const).map((id) => {
+          const stats = snap.stats[id]
+          const fraction = snap.receiveFraction[id]
+          return (
+            <div key={id} data-testid={`stats-${id}`}>
+              <strong>{id === 'A' ? aLabel : bLabel}</strong>
+              <span>已收到 {stats.fetchedBytes}B（{fraction < 0.005 ? '<0.1' : (fraction * 100).toFixed(1)}%，上限 50%）</span>
+              <span>实际出声 {stats.heardSec.toFixed(2)}s</span>
+              <span>收到但未听 {stats.unheardBytes}B</span>
+            </div>
+          )
+        })}
+        <div data-testid="repeat-stats">
+          <strong>重复取得</strong>
+          <span>同位置重复取音 {snap.repeatFetchedBytes}B（{snap.repeatHits} 次命中缓存）</span>
+          {snap.lastSwitchDetail && <span>{snap.lastSwitchDetail}</span>}
+        </div>
+      </div>
+
+      <table className="traces" data-testid="compare-traces">
+        <thead>
+          <tr><th>站台</th><th>位置</th><th>Range</th><th>TTFB</th><th>已收字节</th><th>状态</th></tr>
+        </thead>
+        <tbody>
+          {snap.traces.length === 0 && (
+            <tr><td colSpan={6} className="muted">选齐两站并选位置后才会按 Range 取对照片段；此前不取任何音频</td></tr>
+          )}
+          {snap.traces.map((t) => (
+            <tr key={t.id} data-testid={`compare-trace-${t.id}`}>
+              <td>{t.post === 'A' ? aLabel : bLabel}</td>
+              <td>{t.positionId}</td>
+              <td>{`${t.rangeStart}–${t.rangeEnd}`}</td>
+              <td>{t.ttfbMs === null ? '—' : `${t.ttfbMs.toFixed(0)} ms`}</td>
+              <td>{t.bytesReceived}</td>
+              <td>{t.aborted ? '中止' : t.completed ? `完整 ${t.status ?? ''}` : '进行中'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {snap.outputFrames.length > 0 && (
+        <p className="meter-latest" data-testid="compare-output">
+          最近实际出声：{snap.outputFrames.slice(-1).map((f) => `${f.post === 'A' ? aLabel : bLabel} ${f.hz.toFixed(0)}Hz（${f.positionId}）`).join('')}
+        </p>
+      )}
+
+      <ul className="event-log" data-testid="compare-events">
+        {snap.events.map((e, i) => (
+          <li key={i}><code>{e.at.toFixed(1)}</code> {e.kind}{e.detail ? ` — ${e.detail}` : ''}</li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

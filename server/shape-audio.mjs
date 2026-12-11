@@ -28,7 +28,29 @@ export function resetRequestLog() {
   requestLog.length = 0
 }
 
+// 解析单段 Range 请求：`bytes=start-end`、`bytes=start-`、`bytes=-suffix`。
+// 只支持单段，返回 null 表示无 Range 头；invalid 表示不可满足（应回 416）。
+export function parseRangeHeader(header, size) {
+  if (typeof header !== 'string') return null
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim())
+  if (!match) return { invalid: true }
+  let start = match[1] === '' ? null : Number(match[1])
+  let end = match[2] === '' ? null : Number(match[2])
+  if (start === null) {
+    // suffix range：最后 end 个字节
+    if (!end || end <= 0) return { invalid: true }
+    start = Math.max(0, size - end)
+    end = size - 1
+  } else {
+    if (start >= size) return { invalid: true }
+    end = end === null ? size - 1 : Math.min(end, size - 1)
+  }
+  if (end < start) return { invalid: true }
+  return { start, end }
+}
+
 // 以固定速率把 body 分块推给客户端；客户端中断时记录实际送达字节，供校听核对。
+// 支持 HTTP Range：对照试听只取对齐窗口对应的 PCM 字节，不整段下发。
 export function serveShapedAudio(req, res, filePath) {
   return new Promise((resolve) => {
     const pathname = new URL(req.url ?? '/', 'http://local').pathname
@@ -37,6 +59,9 @@ export function serveShapedAudio(req, res, filePath) {
       ttfbMs: audioTtfbMs(pathname),
       bytesSent: 0,
       bytesTotal: 0,
+      fileBytes: 0,
+      range: null,
+      partial: false,
       aborted: false,
       finished: false,
       startedAt: new Date().toISOString(),
@@ -73,24 +98,55 @@ export function serveShapedAudio(req, res, filePath) {
         return
       }
       entry.bytesTotal = body.length
-      res.writeHead(200, {
+      entry.fileBytes = body.length
+
+      const range = parseRangeHeader(req.headers.range, body.length)
+      if (range?.invalid) {
+        res.writeHead(416, {
+          'Content-Range': `bytes */${body.length}`,
+          'Accept-Ranges': 'bytes',
+          'Cache-Control': 'no-store',
+        })
+        res.end()
+        finish(false)
+        return
+      }
+      let start = 0
+      let end = body.length - 1
+      if (range) {
+        start = range.start
+        end = range.end
+        entry.range = { start, end }
+        entry.partial = true
+      }
+      const payload = body.subarray(start, end + 1)
+      entry.bytesTotal = payload.length
+
+      const headers = {
         'Content-Type': 'audio/wav',
-        'Content-Length': body.length,
+        'Content-Length': payload.length,
         // 冷开校听不允许浏览器缓存掩盖网络行为
         'Cache-Control': 'no-store',
+        'Accept-Ranges': 'bytes',
         'X-Shaped-TTFB-ms': String(entry.ttfbMs),
-      })
+      }
+      if (range) {
+        headers['Content-Range'] = `bytes ${start}-${end}/${body.length}`
+        res.writeHead(206, headers)
+      } else {
+        res.writeHead(200, headers)
+      }
       let offset = 0
       const step = () => {
         if (req.destroyed) {
           finish(true)
           return
         }
-        const slice = body.subarray(offset, offset + NET_PROFILE.chunkBytes)
+        const slice = payload.subarray(offset, offset + NET_PROFILE.chunkBytes)
         offset += slice.length
         entry.bytesSent += slice.length
         res.write(slice)
-        if (offset >= body.length) {
+        if (offset >= payload.length) {
           res.end()
           finish(false)
         }

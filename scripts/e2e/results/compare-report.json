@@ -1,0 +1,199 @@
+{
+  "startedAt": "2026-12-11T01:09:56.480Z",
+  "limits": {
+    "readinessMs": 1200,
+    "switchOnsetMs": 300,
+    "markerErrorMs": 80,
+    "halfFileRatio": 0.5,
+    "fullBytes": {
+      "A": 192000,
+      "B": 128000,
+      "C": 160000
+    },
+    "fullFiles": {
+      "A": "platform-left.wav",
+      "B": "platform-right.wav",
+      "C": "platform-third.wav"
+    }
+  },
+  "single": {
+    "readinessMs": 232.69999999925494,
+    "selected": {
+      "A": true,
+      "B": true
+    },
+    "positionId": "P2",
+    "state": "ready",
+    "activePost": null,
+    "switchOnsetMs": null,
+    "firstListenOnsetMs": null,
+    "counterpartMissing": false,
+    "missingMessage": null,
+    "compareSpanSec": 1.2,
+    "displayAnchor": {
+      "A": 2,
+      "B": 1.25
+    },
+    "traces": [
+      {
+        "id": 1,
+        "post": "A",
+        "file": "platform-left.wav",
+        "positionId": "P2",
+        "anchorSec": 2,
+        "spanSec": 1.2,
+        "rangeStart": 64044,
+        "rangeEnd": 102443,
+        "requestedAt": 877.9000000022352,
+        "ttfbMs": 113.5,
+        "bytesReceived": 38400,
+        "completed": true,
+        "aborted": false,
+        "cacheHit": false,
+        "status": 206
+      },
+      {
+        "id": 2,
+        "post": "B",
+        "file": "platform-right.wav",
+        "positionId": "P2",
+        "anchorSec": 1.25,
+        "spanSec": 1.2,
+        "rangeStart": 40044,
+        "rangeEnd": 78443,
+        "requestedAt": 879.3000000007451,
+        "ttfbMs": 111.90000000223517,
+        "bytesReceived": 38400,
+        "completed": true,
+        "aborted": false,
+        "cacheHit": false,
+        "status": 206
+      }
+    ],
+    "stats": {
+      "A": {
+        "fetchedBytes": 38400,
+        "fetchedSec": 1.2,
+        "heardSec": 0,
+        "unheardBytes": 38400,
+        "expectedSec": 6
+      },
+      "B": {
+        "fetchedBytes": 38400,
+        "fetchedSec": 1.2,
+        "heardSec": 0,
+        "unheardBytes": 38400,
+        "expectedSec": 4
+      }
+    },
+    "repeatFetchedBytes": 0,
+    "repeatHits": 0,
+    "lastSwitchDetail": null,
+    "firstMarkerOffsetMs": null,
+    "switchMarkerOffsetMs": null,
+    "receiveFraction": {
+      "A": 0.2,
+      "B": 0.3
+    },
+    "outputFrames": [],
+    "cachedWindows": 2
+  },
+  "multi": {
+    "readinessMs": 218.5,
+    "second": {
+      "readinessMs": 218.5
+    },
+    "switch1": {
+      "onset": 21.43990929705214,
+      "offset": 0,
+      "resumeSec": 0.18558956916099772,
+      "active": "B",
+      "detail": "乙站 换站起声 21ms，声标偏差 0ms（P2）"
+    },
+    "missing": {
+      "state": "missing",
+      "active": "B",
+      "missing": "乙站在该位置无对照片段",
+      "frames": []
+    },
+    "jumpListenMs": 30.14739229024932,
+    "switch3": {
+      "onset": 24.342403628118127,
+      "offset": 0
+    },
+    "repeat": {
+      "hits": 5,
+      "fetched": 0,
+      "state": "ready",
+      "position": "P2"
+    },
+    "afterReturn": {
+      "stats": {
+        "A": {
+          "fetchedBytes": 105600,
+          "fetchedSec": 3.3,
+          "heardSec": 0.5750000000000002,
+          "unheardBytes": 87200,
+          "expectedSec": 6
+        },
+        "B": {
+          "fetchedBytes": 76800,
+          "fetchedSec": 2.4,
+          "heardSec": 0.175,
+          "unheardBytes": 71200,
+          "expectedSec": 4
+        }
+      },
+      "repeatHits": 6,
+      "repeatFetchedBytes": 0,
+      "outputFrames": 27
+    },
+    "server": [
+      {
+        "path": "/samples/platform-left.wav",
+        "range": {
+          "start": 64044,
+          "end": 102443
+        },
+        "bytes": 38400,
+        "partial": true
+      },
+      {
+        "path": "/samples/platform-right.wav",
+        "range": {
+          "start": 40044,
+          "end": 78443
+        },
+        "bytes": 38400,
+        "partial": true
+      },
+      {
+        "path": "/samples/platform-left.wav",
+        "range": {
+          "start": 160044,
+          "end": 188843
+        },
+        "bytes": 28800,
+        "partial": true
+      },
+      {
+        "path": "/samples/platform-left.wav",
+        "range": {
+          "start": 44,
+          "end": 38443
+        },
+        "bytes": 38400,
+        "partial": true
+      },
+      {
+        "path": "/samples/platform-right.wav",
+        "range": {
+          "start": 44,
+          "end": 38443
+        },
+        "bytes": 38400,
+        "partial": true
+      }
+    ]
+  }
+}

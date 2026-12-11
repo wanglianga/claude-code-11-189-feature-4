@@ -155,3 +155,32 @@ table.traces { width: 100%; border-collapse: collapse; font-size: 13px; }
   color: var(--muted);
 }
 .event-log code { color: var(--accent); font-variant-numeric: tabular-nums; }
+
+/* —— 站台对照试听 —— */
+.compare-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+.compare-label { color: var(--muted); font-size: 13px; }
+.station-check {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--panel-2); border-radius: 8px; padding: 8px 12px; cursor: pointer;
+}
+button.pos { font-size: 13px; padding: 7px 10px; }
+button.pos.active { border-color: var(--accent); color: var(--accent); }
+button.prefix-A { border-color: #d98e4a; }
+button.prefix-B { border-color: #6aa5e8; }
+button.switch { border-color: var(--ok); }
+.compare-status { margin-top: 10px; }
+.missing {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--warn);
+  border-radius: 8px;
+  color: var(--warn);
+  background: rgba(255, 122, 122, 0.06);
+}
+.compare-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 12px 0; }
+.compare-stats > div {
+  background: var(--panel-2); border-radius: 8px; padding: 8px 10px;
+  display: flex; flex-direction: column; gap: 2px; font-size: 13px;
+}
+.compare-stats strong { color: var(--accent); }
+.compare-stats span { color: var(--muted); font-variant-numeric: tabular-nums; }

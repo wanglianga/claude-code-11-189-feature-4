@@ -57,6 +57,24 @@ const manifest = {
     { index: 2, role: '入口', text: '请使用东口进站。' },
   ],
   versions: [],
+  // —— 站台对照试听（同一条广播的两个站台版本）——
+  // 音频为仓库附带的合成样本，不随本生成器重建；这里只维护可对齐的元数据。
+  // 甲乙两路的录音时长不同，但同一报站位置在甲站 2.000s、乙站 1.250s 对齐；
+  // 甲站 5.000s 起乙站已无对应内容（乙站总长 4.000s）。
+  comparison: {
+    bitrateBytesPerSec: 500000,
+    posts: [
+      { id: 'A', label: '甲站', file: 'platform-left.wav', durationSec: 6, markerHz: [300, 400, 500] },
+      { id: 'B', label: '乙站', file: 'platform-right.wav', durationSec: 4, markerHz: [800, 1000, 1200] },
+      // 丙站只为“未选择不下载”的核对而存在，界面不提供试听
+      { id: 'C', label: '丙站', file: 'platform-third.wav', durationSec: 5, markerHz: [720] },
+    ],
+    alignments: [
+      { id: 'P1', label: '开头', aSec: 0, bSec: 0, spanSec: 1.2, aHz: 300, bHz: 800 },
+      { id: 'P2', label: '交叉声标', aSec: 2, bSec: 1.25, spanSec: 1.2, aHz: 400, bHz: 1000 },
+      { id: 'P3', label: '仅甲站', aSec: 5, bSec: null, spanSec: 0.9, aHz: 500, bHz: null },
+    ],
+  },
 }
 
 await mkdir(OUT_DIR, { recursive: true })
